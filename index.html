@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة تأجير السيارات - TAOS</title>
+    
+    <!-- Favicon & PWA Settings (Using Single Image) -->
+    <link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Mercedes-Logo.svg/960px-Mercedes-Logo.svg.png">
+    <link rel="shortcut icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Mercedes-Logo.svg/960px-Mercedes-Logo.svg.png">
+    <link rel="apple-touch-icon" href="https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Mercedes-Logo.svg/960px-Mercedes-Logo.svg.png">
+    <link rel="icon" sizes="192x192" href="https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Mercedes-Logo.svg/960px-Mercedes-Logo.svg.png">
+    <link rel="icon" sizes="512x512" href="https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Mercedes-Logo.svg/960px-Mercedes-Logo.svg.png">
+    <meta name="theme-color" content="#1e3a8a">
+    
+    <!-- Dynamic Manifest for PWA (Pointing to the same image) -->
+    <link rel="manifest" href='data:application/manifest+json;charset=utf-8,{"name":"TAOS Rental","short_name":"TAOS","display":"standalone","background_color":"#ffffff","theme_color":"#1e3a8a","icons":[{"src":"https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Mercedes-Logo.svg/960px-Mercedes-Logo.svg.png","sizes":"192x192","type":"image/png"},{"src":"https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Mercedes-Logo.svg/960px-Mercedes-Logo.svg.png","sizes":"512x512","type":"image/png"}]}'>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Tajawal -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Icons: Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Chart.js for Dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class', // Enable class-based dark mode
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#1e3a8a', // Dark Blue
+                        secondary: '#1f2937', // Gray-900
+                        accent: '#3b82f6', // Blue-500
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Animated Background Gradient */
+        .animate-gradient-bg {
+            background: linear-gradient(-45deg, #f3f4f6, #e5e7eb, #dbeafe, #eff6ff);
+            background-size: 400% 400%;
+            animation: gradientMove 15s ease infinite;
+        }
+        .dark .animate-gradient-bg {
+            background: linear-gradient(-45deg, #111827, #1f2937, #1e3a8a, #0f172a);
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Hero Image Glow & Float */
+        .hero-image-container {
+            position: relative;
+            z-index: 1;
+        }
+        .hero-image-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70%;
+            height: 70%;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.4) 0%, rgba(0, 0, 0, 0) 70%);
+            z-index: -1;
+            border-radius: 50%;
+            animation: pulseGlow 4s ease-in-out infinite;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
+            50% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.8; }
+        }
+        
+        /* Glassmorphism for cards */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .dark .glass-card {
+            background: rgba(31, 41, 55, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Print Styles */
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body, #contractModal { background: white !important; color: black !important; }
+            #contractModal { position: static; width: 100%; height: auto; overflow: visible; z-index: 9999; }
+            .modal-content { box-shadow: none !important; }
+        }
+    </style>
+</head>
+<body class="animate-gradient-bg text-gray-800 dark:text-gray-100 transition-colors duration-300 h-screen flex flex-col overflow-hidden">
+
+    <!-- LANDING PAGE (Customer View) -->
+    <div id="landing-page" class="absolute inset-0 z-50 bg-transparent overflow-y-auto fade-in scroll-smooth">
+        <!-- Navbar -->
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center relative z-20">
+            <div class="flex items-center gap-2 glass-card px-4 py-2 rounded-full shadow-sm">
+                <i class="ph-fill ph-car-profile text-3xl text-blue-600"></i>
+                <h1 class="text-2xl font-bold tracking-wider">TAOS CARS</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="toggleDarkMode()" class="p-2 rounded-full glass-card hover:bg-white dark:hover:bg-gray-700 transition shadow-sm">
+                    <i class="ph ph-moon text-xl dark:hidden"></i>
+                    <i class="ph ph-sun text-xl hidden dark:block text-yellow-400"></i>
+                </button>
+                <button onclick="enterAdmin()" class="bg-gray-900 text-white px-5 py-2 rounded-full hover:bg-gray-800 transition shadow-lg flex items-center gap-2 transform hover:scale-105 active:scale-95 duration-200">
+                    <i class="ph ph-lock-key"></i>
+                    <span>دخول الإدارة</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <header class="container mx-auto px-6 py-10 lg:py-20 text-center lg:text-right flex flex-col-reverse lg:flex-row items-center gap-12 relative">
+            <div class="lg:w-1/2 space-y-6 relative z-10">
+                <h2 class="text-4xl lg:text-7xl font-extrabold leading-tight text-gray-900 dark:text-white drop-shadow-sm">
+                    استأجر سيارة أحلامك <br> <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500">بكل سهولة في العراق</span>
+                </h2>
+                <p class="text-lg lg:text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                    أفضل السيارات الفاخرة والاقتصادية بأسعار تنافسية. خدمة عملاء مميزة وحجز فوري عبر منصتنا المتطورة.
+                </p>
+                <div class="flex gap-4 justify-center lg:justify-start pt-4">
+                    <button onclick="document.getElementById('public-cars').scrollIntoView({behavior: 'smooth'})" class="px-8 py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-2xl shadow-xl shadow-blue-500/30 hover:shadow-blue-500/50 transition transform hover:-translate-y-1 font-bold text-lg flex items-center gap-2">
+                        <i class="ph-bold ph-car"></i> تصفح السيارات
+                    </button>
+                    <button class="px-8 py-4 glass-card text-gray-800 dark:text-white rounded-2xl hover:bg-white/50 dark:hover:bg-gray-700/50 transition font-bold text-lg">
+                        تواصل معنا
+                    </button>
+                </div>
+            </div>
+            
+            <div class="lg:w-1/2 hero-image-container flex justify-center items-center">
+                <div class="hero-image-glow"></div>
+                <!-- Updated Hero Image with Animation -->
+                <img src="https://www.pngplay.com/wp-content/uploads/8/White-Sports-Car-Transparent-File.png">
+            </div>
+        </header>
+
+        <!-- Public Cars Grid -->
+        <section id="public-cars" class="container mx-auto px-6 py-16 relative z-10">
+            <div class="text-center mb-12">
+                <span class="text-blue-600 font-bold tracking-wider text-sm uppercase bg-blue-100 dark:bg-blue-900/30 px-3 py-1 rounded-full">اختر ما يناسبك</span>
+                <h3 class="text-4xl font-bold mt-3 dark:text-white">أسطولنا المميز</h3>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="landing-cars-grid">
+                <!-- Cars injected via JS -->
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="bg-gray-900/90 backdrop-blur text-white py-8 text-center mt-auto border-t border-gray-800">
+            <div class="container mx-auto">
+                <p class="mb-2 font-bold text-xl">TAOS RENTAL</p>
+                <p class="text-gray-400 text-sm">&copy; 2024 جميع الحقوق محفوظة - العراق، النجف</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ADMIN PANEL (Hidden by default) -->
+    <div id="admin-panel" class="hidden flex-1 flex flex-col md:flex-row h-full overflow-hidden bg-gray-50 dark:bg-gray-900">
+        
+        <!-- Sidebar -->
+        <aside class="w-full md:w-64 bg-gray-900 dark:bg-black text-white flex-shrink-0 flex flex-col shadow-lg z-20 transition-all">
+            <div class="p-6 flex items-center justify-center border-b border-gray-800">
+                <i class="ph-fill ph-steering-wheel text-3xl text-blue-500 ml-2"></i>
+                <h1 class="text-xl font-bold tracking-wider">لوحة الإدارة</h1>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto py-4 space-y-1">
+                <button onclick="router('dashboard')" class="nav-item w-full flex items-center px-6 py-3 hover:bg-gray-800 transition-colors border-r-4 border-transparent hover:border-blue-500 active-nav text-right">
+                    <i class="ph ph-squares-four text-xl ml-3"></i> <span>الرئيسية</span>
+                </button>
+                <button onclick="router('cars')" class="nav-item w-full flex items-center px-6 py-3 hover:bg-gray-800 transition-colors border-r-4 border-transparent hover:border-blue-500 text-right">
+                    <i class="ph ph-car text-xl ml-3"></i> <span>الأسطول</span>
+                </button>
+                <button onclick="router('customers')" class="nav-item w-full flex items-center px-6 py-3 hover:bg-gray-800 transition-colors border-r-4 border-transparent hover:border-blue-500 text-right">
+                    <i class="ph ph-users text-xl ml-3"></i> <span>العملاء</span>
+                </button>
+                <button onclick="router('bookings')" class="nav-item w-full flex items-center px-6 py-3 hover:bg-gray-800 transition-colors border-r-4 border-transparent hover:border-blue-500 text-right">
+                    <i class="ph ph-notebook text-xl ml-3"></i> <span>الحجوزات</span>
+                </button>
+                <button onclick="exitAdmin()" class="mt-auto w-full flex items-center px-6 py-3 text-red-400 hover:bg-gray-800 transition-colors border-r-4 border-transparent text-right">
+                    <i class="ph ph-sign-out text-xl ml-3"></i> <span>خروج</span>
+                </button>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 flex flex-col h-full bg-transparent relative overflow-hidden transition-colors duration-300">
+            
+            <!-- Top Header -->
+            <header class="bg-white/80 dark:bg-gray-800/80 backdrop-blur shadow-sm h-16 flex items-center justify-between px-6 z-10 transition-colors duration-300">
+                <div class="flex items-center text-gray-500 dark:text-gray-400">
+                    <span id="currentDate" class="font-medium text-sm"></span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <!-- Dark Mode Toggle -->
+                    <button onclick="toggleDarkMode()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition text-gray-600 dark:text-gray-300">
+                        <i class="ph ph-moon text-xl dark:hidden"></i>
+                        <i class="ph ph-sun text-xl hidden dark:block text-yellow-400"></i>
+                    </button>
+
+                    <div class="flex items-center gap-3 border-r border-gray-200 dark:border-gray-700 pr-4 mr-2">
+                        <div class="text-left hidden sm:block">
+                            <p class="text-sm font-bold text-gray-800 dark:text-white">المدير العام</p>
+                            <span class="text-xs text-green-500 flex items-center gap-1"><span class="w-2 h-2 bg-green-500 rounded-full"></span> متصل</span>
+                        </div>
+                        <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white font-bold shadow-md">
+                            A
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Views Container -->
+            <div id="app-container" class="flex-1 overflow-y-auto p-6 pb-20">
+                
+                <!-- DASHBOARD -->
+                <div id="view-dashboard" class="fade-in">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800 dark:text-white">نظرة عامة</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <!-- Stat Cards -->
+                        <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur p-6 rounded-2xl shadow-sm border-r-4 border-blue-500 flex items-center justify-between transition hover:shadow-md hover:-translate-y-1 duration-300">
+                            <div>
+                                <p class="text-gray-500 dark:text-gray-400 text-sm mb-1">السيارات الكلية</p>
+                                <h3 class="text-3xl font-bold text-gray-800 dark:text-white" id="stat-total-cars">0</h3>
+                            </div>
+                            <div class="w-12 h-12 bg-blue-100 dark:bg-blue-900 rounded-xl flex items-center justify-center text-blue-600 dark:text-blue-300">
+                                <i class="ph-fill ph-car text-2xl"></i>
+                            </div>
+                        </div>
+
+                        <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur p-6 rounded-2xl shadow-sm border-r-4 border-green-500 flex items-center justify-between transition hover:shadow-md hover:-translate-y-1 duration-300">
+                            <div>
+                                <p class="text-gray-500 dark:text-gray-400 text-sm mb-1">المؤجرة حالياً</p>
+                                <h3 class="text-3xl font-bold text-gray-800 dark:text-white" id="stat-rented-cars">0</h3>
+                            </div>
+                            <div class="w-12 h-12 bg-green-100 dark:bg-green-900 rounded-xl flex items-center justify-center text-green-600 dark:text-green-300">
+                                <i class="ph-fill ph-key text-2xl"></i>
+                            </div>
+                        </div>
+
+                        <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur p-6 rounded-2xl shadow-sm border-r-4 border-yellow-500 flex items-center justify-between transition hover:shadow-md hover:-translate-y-1 duration-300">
+                            <div>
+                                <p class="text-gray-500 dark:text-gray-400 text-sm mb-1">الدخل الشهري</p>
+                                <h3 class="text-2xl font-bold text-gray-800 dark:text-white" id="stat-revenue">0</h3>
+                            </div>
+                            <div class="w-12 h-12 bg-yellow-100 dark:bg-yellow-900 rounded-xl flex items-center justify-center text-yellow-600 dark:text-yellow-300">
+                                <i class="ph-fill ph-coins text-2xl"></i>
+                            </div>
+                        </div>
+
+                        <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur p-6 rounded-2xl shadow-sm border-r-4 border-red-500 flex items-center justify-between transition hover:shadow-md hover:-translate-y-1 duration-300">
+                            <div>
+                                <p class="text-gray-500 dark:text-gray-400 text-sm mb-1">بالصيانة</p>
+                                <h3 class="text-3xl font-bold text-gray-800 dark:text-white" id="stat-maintenance">0</h3>
+                            </div>
+                            <div class="w-12 h-12 bg-red-100 dark:bg-red-900 rounded-xl flex items-center justify-center text-red-600 dark:text-red-300">
+                                <i class="ph-fill ph-wrench text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 bg-white/80 dark:bg-gray-800/80 backdrop-blur p-6 rounded-2xl shadow-sm">
+                            <h3 class="font-bold text-lg mb-4 text-gray-800 dark:text-white">إحصائيات الأسطول</h3>
+                            <div class="h-64 flex items-center justify-center">
+                                <canvas id="fleetChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur p-6 rounded-2xl shadow-sm">
+                            <h3 class="font-bold text-lg mb-4 text-gray-800 dark:text-white">تنبيهات النظام</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-start gap-3 p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-100 dark:border-red-800">
+                                    <i class="ph-fill ph-warning-circle text-red-500 mt-1"></i>
+                                    <div>
+                                        <p class="text-sm font-bold text-red-700 dark:text-red-400">تأمين منتهي</p>
+                                        <p class="text-xs text-red-600 dark:text-red-300">BMW 520i - لوحة (BGD-5678)</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-3 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-100 dark:border-yellow-800">
+                                    <i class="ph-fill ph-clock text-yellow-600 mt-1"></i>
+                                    <div>
+                                        <p class="text-sm font-bold text-yellow-700 dark:text-yellow-400">تأخير تسليم</p>
+                                        <p class="text-xs text-yellow-600 dark:text-yellow-300">العميل: علي - سيارة كامري</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARS -->
+                <div id="view-cars" class="hidden fade-in">
+                    <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                        <h2 class="text-2xl font-bold text-gray-800 dark:text-white">إدارة السيارات</h2>
+                        <button onclick="openModal('carModal')" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 transition shadow-lg w-full md:w-auto justify-center">
+                            <i class="ph ph-plus-circle text-xl"></i>
+                            <span>إضافة سيارة</span>
+                        </button>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur p-2 rounded-xl shadow-sm mb-6 flex gap-2 overflow-x-auto no-scrollbar">
+                        <button onclick="renderCars('all')" class="flex-shrink-0 px-6 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-sm font-bold transition text-gray-700 dark:text-gray-200">الكل</button>
+                        <button onclick="renderCars('available')" class="flex-shrink-0 px-6 py-2 bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-lg hover:bg-green-100 dark:hover:bg-green-900/50 text-sm font-bold transition">متاحة</button>
+                        <button onclick="renderCars('rented')" class="flex-shrink-0 px-6 py-2 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/50 text-sm font-bold transition">مؤجرة</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="cars-grid">
+                        <!-- Cards -->
+                    </div>
+                </div>
+
+                <!-- CUSTOMERS -->
+                <div id="view-customers" class="hidden fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800 dark:text-white">قائمة العملاء</h2>
+                        <button onclick="openModal('customerModal')" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 transition shadow-lg">
+                            <i class="ph ph-user-plus text-xl"></i>
+                            <span>عميل جديد</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur rounded-2xl shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right">
+                                <thead class="bg-gray-50/50 dark:bg-gray-700/50 border-b dark:border-gray-600">
+                                    <tr>
+                                        <th class="p-5 text-sm font-bold text-gray-600 dark:text-gray-300">الاسم</th>
+                                        <th class="p-5 text-sm font-bold text-gray-600 dark:text-gray-300">رقم الهاتف</th>
+                                        <th class="p-5 text-sm font-bold text-gray-600 dark:text-gray-300">رقم الهوية</th>
+                                        <th class="p-5 text-sm font-bold text-gray-600 dark:text-gray-300">ملاحظات</th>
+                                        <th class="p-5 text-sm font-bold text-gray-600 dark:text-gray-300">إجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="customers-table-body" class="divide-y divide-gray-100 dark:divide-gray-700 text-gray-700 dark:text-gray-300">
+                                    <!-- Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BOOKINGS -->
+                <div id="view-bookings" class="hidden fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800 dark:text-white">سجل الحجوزات</h2>
+                        <button onclick="openBookingModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 transition shadow-lg">
+                            <i class="ph ph-file-plus text-xl"></i>
+                            <span>حجز جديد</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur rounded-2xl shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right">
+                                <thead class="bg-gray-50/50 dark:bg-gray-700/50 border-b dark:border-gray-600">
+                                    <tr>
+                                        <th class="p-5 text-sm font-bold text-gray-600 dark:text-gray-300">رقم العقد</th>
+                                        <th class="p-5 text-sm font-bold text-gray-600 dark:text-gray-300">العميل</th>
+                                        <th class="p-5 text-sm font-bold text-gray-600 dark:text-gray-300">السيارة</th>
+                                        <th class="p-5 text-sm font-bold text-gray-600 dark:text-gray-300">التواريخ</th>
+                                        <th class="p-5 text-sm font-bold text-gray-600 dark:text-gray-300">الحالة</th>
+                                        <th class="p-5 text-sm font-bold text-gray-600 dark:text-gray-300">الإجمالي</th>
+                                        <th class="p-5 text-sm font-bold text-gray-600 dark:text-gray-300">أدوات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bookings-table-body" class="divide-y divide-gray-100 dark:divide-gray-700 text-gray-700 dark:text-gray-300">
+                                    <!-- Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ===== MODALS ===== -->
+
+    <!-- Add/Edit Car Modal -->
+    <div id="carModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden transform transition-all scale-100">
+            <div class="bg-gray-50 dark:bg-gray-700 px-6 py-4 border-b dark:border-gray-600 flex justify-between items-center">
+                <h3 class="font-bold text-lg dark:text-white">بيانات السيارة</h3>
+                <button onclick="closeModal('carModal')" class="text-gray-500 hover:text-red-500"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <form id="carForm" onsubmit="handleSaveCar(event)" class="p-6 grid grid-cols-2 gap-4">
+                <input type="hidden" id="carId">
+                <div class="col-span-1">
+                    <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">الشركة (Make)</label>
+                    <input type="text" id="carMake" required class="w-full border dark:border-gray-600 rounded-lg p-2.5 text-sm bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div class="col-span-1">
+                    <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">الموديل (Model)</label>
+                    <input type="text" id="carModel" required class="w-full border dark:border-gray-600 rounded-lg p-2.5 text-sm bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">سنة الصنع</label>
+                    <input type="number" id="carYear" required class="w-full border dark:border-gray-600 rounded-lg p-2.5 text-sm bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">رقم اللوحة</label>
+                    <input type="text" id="carPlate" required class="w-full border dark:border-gray-600 rounded-lg p-2.5 text-sm bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">السعر اليومي (د.ع)</label>
+                    <input type="number" id="carPrice" required class="w-full border dark:border-gray-600 rounded-lg p-2.5 text-sm bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">الحالة</label>
+                    <select id="carStatus" class="w-full border dark:border-gray-600 rounded-lg p-2.5 text-sm bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="available">متاحة</option>
+                        <option value="maintenance">صيانة</option>
+                        <option value="rented">مؤجرة</option>
+                    </select>
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">رابط الصورة</label>
+                    <input type="url" id="carImage" class="w-full border dark:border-gray-600 rounded-lg p-2.5 text-sm bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none" placeholder="https://...">
+                </div>
+                <div class="col-span-2 mt-4 flex justify-end gap-3">
+                    <button type="button" onclick="closeModal('carModal')" class="px-5 py-2.5 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg font-medium">إلغاء</button>
+                    <button type="submit" class="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium shadow-lg">حفظ البيانات</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div id="bookingModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden">
+            <div class="bg-gray-50 dark:bg-gray-700 px-6 py-4 border-b dark:border-gray-600 flex justify-between items-center">
+                <h3 class="font-bold text-lg dark:text-white">إنشاء حجز جديد</h3>
+                <button onclick="closeModal('bookingModal')" class="text-gray-500 hover:text-red-500"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <form id="bookingForm" onsubmit="handleSaveBooking(event)" class="p-6 grid grid-cols-2 gap-6">
+                <div class="col-span-2 bg-blue-50 dark:bg-blue-900/30 p-4 rounded-xl text-sm text-blue-800 dark:text-blue-300 flex items-center gap-2 border border-blue-100 dark:border-blue-800">
+                    <i class="ph-fill ph-info text-xl"></i>
+                    <span>تنبيه: تأكد من استلام مبلغ العربون قبل تأكيد الحجز.</span>
+                </div>
+
+                <div class="col-span-1">
+                    <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">اختر العميل</label>
+                    <select id="bookingCustomer" required class="w-full border dark:border-gray-600 rounded-lg p-2.5 bg-white dark:bg-gray-700 dark:text-white"></select>
+                </div>
+
+                <div class="col-span-1">
+                    <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">اختر السيارة</label>
+                    <select id="bookingCar" required class="w-full border dark:border-gray-600 rounded-lg p-2.5 bg-white dark:bg-gray-700 dark:text-white" onchange="calculateTotal()"></select>
+                </div>
+
+                <div class="col-span-1">
+                    <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">تاريخ الاستلام</label>
+                    <input type="date" id="bookingStart" required class="w-full border dark:border-gray-600 rounded-lg p-2.5 dark:bg-gray-700 dark:text-white" onchange="calculateTotal()">
+                </div>
+
+                <div class="col-span-1">
+                    <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">تاريخ التسليم</label>
+                    <input type="date" id="bookingEnd" required class="w-full border dark:border-gray-600 rounded-lg p-2.5 dark:bg-gray-700 dark:text-white" onchange="calculateTotal()">
+                </div>
+
+                <div class="col-span-2 border-t dark:border-gray-600 pt-4 mt-2">
+                    <div class="flex justify-between items-center text-xl font-bold">
+                        <span class="text-gray-800 dark:text-white">الإجمالي التقديري:</span>
+                        <span id="bookingTotalDisplay" class="text-green-600 dark:text-green-400">0 د.ع</span>
+                    </div>
+                </div>
+
+                <div class="col-span-2 flex justify-end gap-3 mt-4">
+                    <button type="button" onclick="closeModal('bookingModal')" class="px-5 py-2.5 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg font-medium">إلغاء</button>
+                    <button type="submit" class="px-8 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-bold shadow-lg">تأكيد الحجز وطباعة العقد</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Customer Modal -->
+    <div id="customerModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="bg-gray-50 dark:bg-gray-700 px-6 py-4 border-b dark:border-gray-600 flex justify-between items-center">
+                <h3 class="font-bold text-lg dark:text-white">إضافة عميل جديد</h3>
+                <button onclick="closeModal('customerModal')" class="text-gray-500 hover:text-red-500"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <form id="customerForm" onsubmit="handleSaveCustomer(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">الاسم الكامل</label>
+                    <input type="text" id="custName" required class="w-full border dark:border-gray-600 rounded-lg p-2.5 dark:bg-gray-700 dark:text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">رقم الهاتف</label>
+                        <input type="tel" id="custPhone" required class="w-full border dark:border-gray-600 rounded-lg p-2.5 dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">رقم الهوية</label>
+                        <input type="text" id="custIdNum" required class="w-full border dark:border-gray-600 rounded-lg p-2.5 dark:bg-gray-700 dark:text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">ملاحظات</label>
+                    <textarea id="custNotes" class="w-full border dark:border-gray-600 rounded-lg p-2.5 dark:bg-gray-700 dark:text-white" rows="2"></textarea>
+                </div>
+                <div class="mt-4 flex justify-end gap-3">
+                    <button type="button" onclick="closeModal('customerModal')" class="px-5 py-2.5 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg font-medium">إلغاء</button>
+                    <button type="submit" class="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">حفظ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Printable Contract Modal -->
+    <div id="contractModal" class="hidden fixed inset-0 z-[100] bg-white overflow-y-auto">
+        <div class="max-w-[210mm] mx-auto p-12 min-h-screen bg-white text-black relative">
+            <div class="flex justify-between items-center border-b-2 border-black pb-6 mb-8">
+                <div>
+                    <h1 class="text-4xl font-extrabold mb-2">عقد تأجير مركبة</h1>
+                    <p class="text-lg text-gray-600">Car Rental Agreement</p>
+                </div>
+                <div class="text-left">
+                    <h2 class="text-2xl font-bold">TAOS RENTAL IRAQ</h2>
+                    <p class="text-sm">النجف الأشرف - شارع الروان</p>
+                    <p class="text-sm font-mono">License: IQ-998877</p>
+                </div>
+            </div>
+
+            <div id="contractContent" class="space-y-8 text-lg">
+                <!-- Content via JS -->
+            </div>
+
+            <div class="mt-12 p-6 border-2 border-gray-300 rounded-lg bg-gray-50 text-sm">
+                <h4 class="font-bold mb-2 text-lg">الشروط والأحكام:</h4>
+                <ul class="list-disc list-inside space-y-1">
+                    <li>يتحمل المستأجر المسؤولية الكاملة عن السيارة خلال فترة التأجير.</li>
+                    <li>في حال الحوادث، يجب إحضار تقرير مروري رسمي (تخطيط).</li>
+                    <li>يمنع استخدام السيارة للأغراض غير القانونية أو السباقات.</li>
+                    <li>تسليم السيارة بعد الموعد المحدد يعرض المستأجر لغرامة ساعة إضافية.</li>
+                    <li>الوقود مسؤولية المستأجر، ويجب إعادة السيارة بنفس مستوى الوقود.</li>
+                </ul>
+            </div>
+
+            <div class="flex justify-between mt-20 px-12">
+                <div class="text-center w-1/3">
+                    <p class="font-bold mb-12 text-xl">توقيع المستأجر</p>
+                    <div class="border-b-2 border-black"></div>
+                </div>
+                <div class="text-center w-1/3">
+                    <p class="font-bold mb-12 text-xl">توقيع الموظف المسؤول</p>
+                    <div class="border-b-2 border-black"></div>
+                </div>
+            </div>
+
+            <!-- Print Actions -->
+            <div class="fixed bottom-8 left-1/2 transform -translate-x-1/2 flex gap-4 no-print">
+                <button onclick="window.print()" class="bg-blue-600 text-white px-8 py-3 rounded-full shadow-xl hover:bg-blue-700 font-bold flex items-center gap-2">
+                    <i class="ph-fill ph-printer"></i> طباعة العقد
+                </button>
+                <button onclick="$('contractModal').classList.add('hidden')" class="bg-gray-600 text-white px-8 py-3 rounded-full shadow-xl hover:bg-gray-700 font-bold">
+                    إغلاق
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Dark Mode Logic ---
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+
+        // Force update data for new images (One time check)
+        if (!localStorage.getItem('app_version_v3')) {
+            localStorage.removeItem('cars'); // Clear old cars to load new images
+            localStorage.setItem('app_version_v3', 'true');
+        }
+
+        // --- Data Store (Iraqi Data) ---
+        const store = {
+            cars: JSON.parse(localStorage.getItem('cars')) || [
+                { 
+                    id: 1, 
+                    make: 'Toyota', 
+                    model: 'Camry SE', 
+                    year: 2024, 
+                    plate: 'بغداد 22114', 
+                    color: 'White', 
+                    price: 60000, 
+                    status: 'available', 
+                    image: 'https://canadianautoreview.ca/wp-content/uploads/2023/11/IMG_6895-1.jpg' 
+                },
+                { 
+                    id: 2, 
+                    make: 'Mercedes-Benz', 
+                    model: 'S-Class', 
+                    year: 2023, 
+                    plate: 'أربيل 99001', 
+                    color: 'Black', 
+                    price: 250000, 
+                    status: 'rented', 
+                    image: 'https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?auto=format&fit=crop&w=800&q=80' 
+                },
+                { 
+                    id: 3, 
+                    make: 'BMW', 
+                    model: '5 Series', 
+                    year: 2023, 
+                    plate: 'النجف 4556', 
+                    color: 'Blue', 
+                    price: 180000, 
+                    status: 'available', 
+                    image: 'https://images.forbesindia.com/blog/wp-content/uploads/media/images/2021/Nov/img_171453_bmw.jpg' 
+                },
+                { 
+                    id: 4, 
+                    make: 'Hyundai', 
+                    model: 'Elantra', 
+                    year: 2022, 
+                    plate: 'بصرة 1122', 
+                    color: 'Grey', 
+                    price: 50000, 
+                    status: 'maintenance', 
+                    image: 'https://images.unsplash.com/photo-1616422285623-13ff0162193c?auto=format&fit=crop&w=800&q=80' 
+                }
+            ],
+            customers: JSON.parse(localStorage.getItem('customers')) || [
+                { id: 1, name: 'علي حسن', phone: '07701234567', idNum: '1990123123', notes: 'عميل مميز VIP' },
+                { id: 2, name: 'شهد محمد', phone: '07809876543', idNum: '2001555666', notes: 'جديدة' }
+            ],
+            bookings: JSON.parse(localStorage.getItem('bookings')) || [],
+        };
+
+        const saveData = () => {
+            localStorage.setItem('cars', JSON.stringify(store.cars));
+            localStorage.setItem('customers', JSON.stringify(store.customers));
+            localStorage.setItem('bookings', JSON.stringify(store.bookings));
+            updateDashboard();
+        };
+
+        // --- Helper Functions ---
+        const $ = (id) => document.getElementById(id);
+        const formatMoney = (amount) => `${amount.toLocaleString()} د.ع`;
+        const formatDate = (dateStr) => new Date(dateStr).toLocaleDateString('ar-IQ');
+
+        // --- App Navigation ---
+        function enterAdmin() {
+            $('landing-page').classList.add('hidden');
+            $('admin-panel').classList.remove('hidden');
+            router('dashboard');
+        }
+
+        function exitAdmin() {
+            $('admin-panel').classList.add('hidden');
+            $('landing-page').classList.remove('hidden');
+        }
+
+        function router(viewName) {
+            document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.add('hidden'));
+            $(`view-${viewName}`).classList.remove('hidden');
+            
+            // Highlight nav
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('bg-gray-800', 'border-blue-500', 'text-white');
+                el.classList.add('text-gray-300');
+            });
+            // Simple active state finding based on onclick attribute text
+            const activeBtn = Array.from(document.querySelectorAll('.nav-item')).find(el => el.getAttribute('onclick').includes(viewName));
+            if(activeBtn) {
+                activeBtn.classList.add('bg-gray-800', 'border-blue-500', 'text-white');
+                activeBtn.classList.remove('text-gray-300');
+            }
+
+            if(viewName === 'cars') renderCars('all');
+            if(viewName === 'customers') renderCustomers();
+            if(viewName === 'bookings') renderBookings();
+        }
+
+        // --- Landing Page Logic ---
+        function renderLandingCars() {
+            const grid = $('landing-cars-grid');
+            grid.innerHTML = '';
+            store.cars.filter(c => c.status === 'available').slice(0, 6).forEach(car => {
+                grid.innerHTML += `
+                    <div class="glass-card rounded-2xl shadow-lg overflow-hidden group hover:shadow-2xl transition duration-300">
+                        <div class="relative h-56 overflow-hidden">
+                            <img src="${car.image}" class="w-full h-full object-cover transform group-hover:scale-110 transition duration-500" onerror="this.src='https://placehold.co/600x400?text=Car+Image'">
+                            <div class="absolute bottom-0 left-0 bg-blue-600 text-white px-4 py-1 rounded-tr-xl font-bold">
+                                ${formatMoney(car.price)} / يوم
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-2">${car.make} ${car.model}</h3>
+                            <p class="text-gray-500 dark:text-gray-400 text-sm mb-4">${car.year} • ${car.color}</p>
+                            <button onclick="alert('يرجى تسجيل الدخول أو زيارة الفرع للحجز')" class="w-full py-2 border-2 border-blue-600 text-blue-600 dark:text-blue-400 dark:border-blue-400 rounded-lg font-bold hover:bg-blue-600 hover:text-white transition">احجز الآن</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // --- Dashboard Logic ---
+        function updateDashboard() {
+            $('stat-total-cars').innerText = store.cars.length;
+            $('stat-rented-cars').innerText = store.cars.filter(c => c.status === 'rented').length;
+            $('stat-maintenance').innerText = store.cars.filter(c => c.status === 'maintenance').length;
+            
+            const totalRev = store.bookings.reduce((sum, b) => sum + (b.total || 0), 0);
+            $('stat-revenue').innerText = formatMoney(totalRev);
+            
+            $('currentDate').innerText = new Date().toLocaleDateString('ar-IQ', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            
+            initChart();
+        }
+
+        let myChart = null;
+        function initChart() {
+            const ctx = document.getElementById('fleetChart').getContext('2d');
+            const data = [
+                store.cars.filter(c => c.status === 'available').length,
+                store.cars.filter(c => c.status === 'rented').length,
+                store.cars.filter(c => c.status === 'maintenance').length
+            ];
+
+            if(myChart) myChart.destroy();
+
+            Chart.defaults.color = document.documentElement.classList.contains('dark') ? '#ccc' : '#666';
+            Chart.defaults.font.family = 'Tajawal';
+
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['متاحة', 'مؤجرة', 'صيانة'],
+                    datasets: [{
+                        data: data,
+                        backgroundColor: ['#10b981', '#3b82f6', '#ef4444'],
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        // --- Cars Management ---
+        function renderCars(filter) {
+            const grid = $('cars-grid');
+            grid.innerHTML = '';
+            
+            const filtered = filter === 'all' ? store.cars : store.cars.filter(c => c.status === filter);
+
+            filtered.forEach(car => {
+                const statusConfig = {
+                    available: { color: 'text-green-600 bg-green-100', text: 'متاحة' },
+                    rented: { color: 'text-blue-600 bg-blue-100', text: 'مؤجرة' },
+                    maintenance: { color: 'text-red-600 bg-red-100', text: 'صيانة' }
+                };
+                const st = statusConfig[car.status];
+
+                grid.innerHTML += `
+                    <div class="glass-card rounded-2xl shadow-sm overflow-hidden hover:shadow-md transition group">
+                        <div class="relative h-48 overflow-hidden">
+                            <img src="${car.image}" class="w-full h-full object-cover transform group-hover:scale-105 transition duration-500" onerror="this.src='https://placehold.co/600x400?text=Car+Image'">
+                            <span class="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold ${st.color} backdrop-blur-md bg-opacity-90">
+                                ${st.text}
+                            </span>
+                        </div>
+                        <div class="p-5">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <h3 class="font-bold text-lg text-gray-800 dark:text-white">${car.make} ${car.model}</h3>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">${car.plate}</p>
+                                </div>
+                                <div class="text-left">
+                                    <p class="font-bold text-blue-600 dark:text-blue-400 text-lg">${formatMoney(car.price)}</p>
+                                    <p class="text-xs text-gray-400">يومياً</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-3 mt-4">
+                                <button onclick="editCar(${car.id})" class="flex-1 py-2 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-lg text-sm font-medium hover:bg-blue-50 dark:hover:bg-gray-600 hover:text-blue-600 transition">تعديل</button>
+                                <button onclick="deleteCar(${car.id})" class="px-3 py-2 bg-red-50 dark:bg-red-900/20 text-red-500 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition"><i class="ph ph-trash text-lg"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function handleSaveCar(e) {
+            e.preventDefault();
+            const id = $('carId').value;
+            const carData = {
+                id: id ? parseInt(id) : Date.now(),
+                make: $('carMake').value,
+                model: $('carModel').value,
+                year: $('carYear').value,
+                plate: $('carPlate').value,
+                price: parseFloat($('carPrice').value),
+                status: $('carStatus').value,
+                image: $('carImage').value || 'https://placehold.co/600x400?text=Car+Image'
+            };
+
+            if(id) {
+                const idx = store.cars.findIndex(c => c.id == id);
+                store.cars[idx] = carData;
+            } else {
+                store.cars.push(carData);
+            }
+            saveData();
+            closeModal('carModal');
+            renderCars('all');
+            renderLandingCars();
+        }
+
+        function editCar(id) {
+            const c = store.cars.find(x => x.id === id);
+            $('carId').value = c.id;
+            $('carMake').value = c.make;
+            $('carModel').value = c.model;
+            $('carYear').value = c.year;
+            $('carPlate').value = c.plate;
+            $('carPrice').value = c.price;
+            $('carStatus').value = c.status;
+            $('carImage').value = c.image;
+            openModal('carModal');
+        }
+
+        function deleteCar(id) {
+            if(confirm('حذف السيارة نهائياً؟')) {
+                store.cars = store.cars.filter(c => c.id !== id);
+                saveData();
+                renderCars('all');
+                renderLandingCars();
+            }
+        }
+
+        // --- Customer Logic ---
+        function renderCustomers() {
+            const tbody = $('customers-table-body');
+            tbody.innerHTML = '';
+            store.customers.forEach(c => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
+                        <td class="p-4 font-bold">${c.name}</td>
+                        <td class="p-4 dir-ltr text-right">${c.phone}</td>
+                        <td class="p-4 font-mono">${c.idNum}</td>
+                        <td class="p-4 text-sm text-gray-500 dark:text-gray-400">${c.notes}</td>
+                        <td class="p-4">
+                            <button onclick="deleteCustomer(${c.id})" class="text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 p-2 rounded-lg transition">حذف</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function handleSaveCustomer(e) {
+            e.preventDefault();
+            store.customers.push({
+                id: Date.now(),
+                name: $('custName').value,
+                phone: $('custPhone').value,
+                idNum: $('custIdNum').value,
+                notes: $('custNotes').value
+            });
+            saveData();
+            closeModal('customerModal');
+            renderCustomers();
+        }
+
+        function deleteCustomer(id) {
+            store.customers = store.customers.filter(c => c.id !== id);
+            saveData();
+            renderCustomers();
+        }
+
+        // --- Booking Logic ---
+        function openBookingModal() {
+            const carSel = $('bookingCar');
+            carSel.innerHTML = '<option value="">اختر السيارة...</option>';
+            store.cars.filter(c => c.status === 'available').forEach(c => {
+                carSel.innerHTML += `<option value="${c.id}">${c.make} ${c.model} - ${formatMoney(c.price)}</option>`;
+            });
+
+            const custSel = $('bookingCustomer');
+            custSel.innerHTML = '<option value="">اختر العميل...</option>';
+            store.customers.forEach(c => {
+                custSel.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+            });
+
+            openModal('bookingModal');
+        }
+
+        function calculateTotal() {
+            const carId = $('bookingCar').value;
+            const start = $('bookingStart').value;
+            const end = $('bookingEnd').value;
+            
+            if(carId && start && end) {
+                const car = store.cars.find(c => c.id == carId);
+                const s = new Date(start);
+                const e = new Date(end);
+                const diffTime = Math.abs(e - s);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) || 1; 
+                
+                if (e < s) {
+                    $('bookingTotalDisplay').innerText = "التاريخ غير صحيح";
+                    return 0;
+                }
+
+                const total = diffDays * car.price;
+                $('bookingTotalDisplay').innerText = formatMoney(total);
+                return total;
+            }
+            return 0;
+        }
+
+        function handleSaveBooking(e) {
+            e.preventDefault();
+            const total = calculateTotal();
+            if(total === 0) return;
+
+            const booking = {
+                id: Date.now(),
+                contractNo: 'IQ-' + Math.floor(Math.random() * 90000 + 10000),
+                carId: parseInt($('bookingCar').value),
+                customerId: parseInt($('bookingCustomer').value),
+                start: $('bookingStart').value,
+                end: $('bookingEnd').value,
+                total: total,
+                status: 'active'
+            };
+
+            // Update car status
+            const carIdx = store.cars.findIndex(c => c.id === booking.carId);
+            store.cars[carIdx].status = 'rented';
+
+            store.bookings.push(booking);
+            saveData();
+            closeModal('bookingModal');
+            renderBookings();
+            renderCars('all');
+            
+            generateContract(booking.id);
+        }
+
+        function renderBookings() {
+            const tbody = $('bookings-table-body');
+            tbody.innerHTML = '';
+            store.bookings.sort((a,b) => b.id - a.id).forEach(b => {
+                const car = store.cars.find(c => c.id === b.carId) || {make:'Unknown', model:''};
+                const cust = store.customers.find(c => c.id === b.customerId) || {name:'Unknown'};
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition border-b dark:border-gray-700">
+                        <td class="p-4 font-mono text-sm">${b.contractNo}</td>
+                        <td class="p-4 font-bold">${cust.name}</td>
+                        <td class="p-4 text-sm">${car.make} ${car.model}</td>
+                        <td class="p-4 text-xs text-gray-500 dark:text-gray-400">${b.start} <span class="text-blue-500">>></span> ${b.end}</td>
+                        <td class="p-4"><span class="px-2 py-1 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded text-xs">${b.status === 'active' ? 'جاري' : 'منتهي'}</span></td>
+                        <td class="p-4 font-bold text-green-600 dark:text-green-400">${formatMoney(b.total)}</td>
+                        <td class="p-4 flex gap-2">
+                            <button onclick="generateContract(${b.id})" class="p-2 text-gray-500 hover:text-blue-600 transition" title="طباعة"><i class="ph ph-printer text-xl"></i></button>
+                            ${b.status === 'active' ? `<button onclick="completeBooking(${b.id})" class="p-2 text-green-500 hover:text-green-700 transition" title="استلام السيارة"><i class="ph-fill ph-check-circle text-xl"></i></button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function completeBooking(id) {
+            if(confirm('هل تم استلام السيارة وإنهاء العقد؟')) {
+                const bIdx = store.bookings.findIndex(b => b.id === id);
+                store.bookings[bIdx].status = 'completed';
+                
+                const cIdx = store.cars.findIndex(c => c.id === store.bookings[bIdx].carId);
+                store.cars[cIdx].status = 'available';
+                
+                saveData();
+                renderBookings();
+                renderCars('all');
+                renderLandingCars();
+            }
+        }
+
+        function generateContract(bookingId) {
+            const b = store.bookings.find(x => x.id === bookingId);
+            const car = store.cars.find(c => c.id === b.carId);
+            const cust = store.customers.find(c => c.id === b.customerId);
+
+            const content = `
+                <div class="grid grid-cols-2 gap-10">
+                    <div class="border p-6 rounded-lg">
+                        <h3 class="font-bold text-xl mb-4 border-b pb-2">بيانات المستأجر</h3>
+                        <p class="mb-2"><strong>الاسم:</strong> ${cust.name}</p>
+                        <p class="mb-2"><strong>رقم الهاتف:</strong> ${cust.phone}</p>
+                        <p class="mb-2"><strong>رقم الهوية:</strong> ${cust.idNum}</p>
+                    </div>
+                    <div class="border p-6 rounded-lg">
+                        <h3 class="font-bold text-xl mb-4 border-b pb-2">بيانات المركبة</h3>
+                        <p class="mb-2"><strong>السيارة:</strong> ${car.make} ${car.model} ${car.year}</p>
+                        <p class="mb-2"><strong>رقم اللوحة:</strong> ${car.plate}</p>
+                        <p class="mb-2"><strong>اللون:</strong> ${car.color}</p>
+                    </div>
+                </div>
+                <div class="mt-8 border p-6 rounded-lg bg-gray-50">
+                    <h3 class="font-bold text-xl mb-4 text-center border-b pb-2">تفاصيل العقد المالي</h3>
+                    <div class="grid grid-cols-2 gap-4 text-lg">
+                        <p><strong>تاريخ البدء:</strong> ${b.start}</p>
+                        <p><strong>تاريخ الانتهاء:</strong> ${b.end}</p>
+                        <p><strong>الإيجار اليومي:</strong> ${formatMoney(car.price)}</p>
+                        <p class="text-xl font-bold text-blue-800"><strong>المبلغ الإجمالي:</strong> ${formatMoney(b.total)}</p>
+                    </div>
+                </div>
+            `;
+            
+            $('contractContent').innerHTML = content;
+            $('contractModal').classList.remove('hidden');
+        }
+
+        // --- Common ---
+        function openModal(id) { $(id).classList.remove('hidden'); }
+        function closeModal(id) { $(id).classList.add('hidden'); }
+
+        // --- Init ---
+        window.onload = function() {
+            // Check Theme
+            if(localStorage.getItem('theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+
+            renderLandingCars();
+            updateDashboard();
+        };
+    </script>
+</body>
+</html>
